@@ -25,11 +25,17 @@ they no longer change with the defaults.
 - The real installer refused to run while a watchdog was running ("close it
   first"), as intended. The install test used a build made with `/DNoAppMutex`.
 - Sizes: installer about 73 MB, portable zip about 94 MB, installed 186 MB.
+- After the release, with Windows unlocked, isolated folder, throwaway random
+  profile: `PresenceWatchdog-cli.exe check --count 2` captured from both cameras
+  (3.0 to 3.1 s per check); `PresenceWatchdog.exe` with no arguments opened the
+  app window; `PresenceWatchdog.exe run --dry-run` ran in test mode with the new
+  defaults, wrote the status file and log, and stopped on
+  `PresenceWatchdog-cli.exe stop`.
+- The published release files were downloaded back; `SHA256SUMS.txt` matched.
 
 **Not verified for 0.4.0**
-- [ ] The packaged app window, Training and Live view (screen was locked)
-- [ ] A check with real cameras from the packaged build (`PresenceWatchdog-cli.exe check`)
-- [ ] The packaged watchdog in the tray, and the app starting it
+- [ ] The packaged app used by hand: Training, Live view, Settings, Startup page
+- [ ] The packaged watchdog's tray icon and menu, and the app starting it
 - [ ] Start with Windows from the installed app, then a reboot
 - [ ] The installer's normal (not silent) wizard, desktop icon, "launch now",
       and the uninstall question about deleting data

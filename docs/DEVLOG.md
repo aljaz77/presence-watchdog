@@ -29,8 +29,13 @@ pointing into its install folder, then verified the owner's shortcuts survived
 a test uninstall. The real installer refused to run because the owner's watchdog
 was running (intended); the install test used a `/DNoAppMutex` build.
 
+**Published:** git push with the owner's GitHub CLI sign-in (used for that push
+only, git settings unchanged), tag `v0.4.0`, release with the setup .exe,
+portable zip and `SHA256SUMS.txt`.
+
 **Not done or not verified:** see TESTING.md, 0.4.0. Windows was locked during
-most of the work, so nothing used a camera or showed a window.
+most of the work; the packaged camera check, app window and test-mode watchdog
+were tried after the release, once it was unlocked.
 
 ## 2026-11-29: Windows Hello check, version 0.3.0 (built with Claude Code)
 
