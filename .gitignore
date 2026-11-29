@@ -1,0 +1,25 @@
+# Private: encrypted face profile and logs. Never commit.
+data/
+
+# Rebuilt by scripts\setup.ps1
+.venv/
+
+# Large downloads, see models/MODELS.md
+models/*.onnx
+
+__pycache__/
+*.pyc
+
+# Local copies of earlier versions
+backups/
+
+# Written while running / saving
+config.toml.bak
+config.toml.tmp
+
+# Build output, see packaging\build.ps1
+build/
+dist/
+
+# Your own settings (defaults live in the code)
+config.toml

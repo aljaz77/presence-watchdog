@@ -1,0 +1,19 @@
+# Versions the project was built and tested with (Python 3.12, Windows 11 x64).
+# The app window uses tkinter, which is part of Python.
+opencv-python==5.0.0.93
+numpy==2.5.1
+pywin32==312
+typing_extensions
+
+# pywinrt: lets Python use Windows MediaCapture (needed for the infrared camera).
+winrt-runtime==4.2.1
+winrt-Windows.Foundation==4!10.0.28000.2957
+winrt-Windows.Foundation.Collections==4!10.0.28000.2957
+winrt-Windows.Devices.Enumeration==4!10.0.28000.2957
+winrt-Windows.Media.Capture==4!10.0.28000.2957
+winrt-Windows.Media.Capture.Frames==4!10.0.28000.2957
+winrt-Windows.Media.MediaProperties==4!10.0.28000.2957
+winrt-Windows.Graphics.Imaging==4!10.0.28000.2957
+winrt-Windows.Storage.Streams==4!10.0.28000.2957
+# Windows Hello check before actions that weaken protection.
+winrt-Windows.Security.Credentials.UI==4!10.0.28000.2957
