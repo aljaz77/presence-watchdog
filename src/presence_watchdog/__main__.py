@@ -38,6 +38,7 @@ def _run(args) -> int:
     from . import winsys
     from .auth import Gate
     from .checker import CheckResult, run_check
+    from .persons import PersonFinder
     from .config import load_config
     from .control import StatusWriter
     from .faces import FaceEngine
@@ -57,6 +58,7 @@ def _run(args) -> int:
         settings = Watched(CONFIG_FILE, load_config)
         face = Watched(PROFILE_FILE, load_profile, forget_when_deleted=True)
         engine = FaceEngine()
+        persons = PersonFinder()
     except Exception as error:
         log.error("Cannot start: %s", error)
         _show_start_error(str(error))
@@ -110,7 +112,7 @@ def _run(args) -> int:
         if face.value is None:
             off = CameraReport.unavailable()
             return CheckResult(Verdict.UNAVAILABLE, off, off, {"profile": "no face profile"})
-        return asyncio.run(run_check(settings.value, engine, face.value))
+        return asyncio.run(run_check(settings.value, engine, face.value, persons))
 
     service = Service(
         settings.value,
@@ -125,6 +127,8 @@ def _run(args) -> int:
         on_notice=tray.notify,
         on_check=on_check,
         new_config=new_config,
+        idle_seconds=winsys.seconds_since_input,
+        keep_screen_on=winsys.keep_screen_on,
     )
 
     def work() -> None:
@@ -165,6 +169,7 @@ def _show_start_error(message: str) -> None:
 def _check(args) -> int:
     """Run checks right now and print the result. Never locks."""
     from .checker import run_check
+    from .persons import PersonFinder
     from .config import load_config
     from .faces import FaceEngine
     from .profile import load_profile
@@ -172,9 +177,10 @@ def _check(args) -> int:
     config = load_config(CONFIG_FILE)
     profile = load_profile(PROFILE_FILE)
     engine = FaceEngine()
+    persons = PersonFinder()
     for number in range(args.count):
         started = time.monotonic()
-        result = asyncio.run(run_check(config, engine, profile))
+        result = asyncio.run(run_check(config, engine, profile, persons))
         _say(f"{result.summary()}   [{time.monotonic() - started:.1f}s]")
         if number + 1 < args.count:
             time.sleep(args.every)

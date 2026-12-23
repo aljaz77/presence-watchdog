@@ -31,6 +31,10 @@ class LockRules:
     checks_uncertain: int = 3
     checks_spoof: int = 2
     checks_others_present: int = 3
+    lock_on_empty_chair: bool = True  # off: stay unlocked with the screen on
+    checks_unclear_when_away: int = 1  # with the above off, once the chair is empty
+    smart_presence: bool = False  # forgive unclear checks shortly after seeing you
+    smart_hold_s: float = 120.0  # ... for at most this long
     lock_when_others_present: bool = False  # owner AND someone else visible
     require_ir_confirmation: bool = True  # colour match must also be a face in IR
     lock_when_camera_unavailable_after: int = 0  # 0 = warn only (see DECISIONS D8)

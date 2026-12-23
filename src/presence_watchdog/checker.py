@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from .cameras import COLOR, INFRARED, grab_burst
 from .config import CameraRules, Config
 from .faces import FaceEngine
+from .persons import PersonFinder
 from .policy import CameraReport, Verdict, fuse, summarize
 from .profile import OwnerProfile
 
@@ -18,6 +19,7 @@ class CheckResult:
     color: CameraReport
     infrared: CameraReport
     errors: dict[str, str]
+    person: bool = False  # nobody's face, but somebody is there
 
     def summary(self) -> str:
         def one(name: str, report: CameraReport) -> str:
@@ -32,10 +34,13 @@ class CheckResult:
             ]
             return f"{name}: best={report.best_similarity:.2f} {'+'.join(flags) or 'unsure'}"
 
-        return f"{self.verdict.value} | {one(COLOR, self.color)} | {one(INFRARED, self.infrared)}"
+        person = " | a person without a visible face" if self.person else ""
+        return f"{self.verdict.value} | {one(COLOR, self.color)} | {one(INFRARED, self.infrared)}{person}"
 
 
-async def run_check(config: Config, engine: FaceEngine, profile: OwnerProfile) -> CheckResult:
+async def run_check(
+    config: Config, engine: FaceEngine, profile: OwnerProfile, persons: PersonFinder | None = None
+) -> CheckResult:
     errors: dict[str, str] = {}
 
     async def capture(kind: str, rules: CameraRules):
@@ -63,4 +68,9 @@ async def run_check(config: Config, engine: FaceEngine, profile: OwnerProfile) -
 
     color = report(COLOR, config.color, color_frames)
     infrared = report(INFRARED, config.infrared, infrared_frames)
-    return CheckResult(fuse(color, infrared, config.lock), color, infrared, errors)
+    verdict = fuse(color, infrared, config.lock)
+    # Only smart presence uses this, and only when there is no face to go by.
+    person = False
+    if persons is not None and config.lock.smart_presence and verdict is Verdict.NOBODY:
+        person = any(persons.present([f.image for f in frames]) for frames in (color_frames, infrared_frames))
+    return CheckResult(verdict, color, infrared, errors, person)

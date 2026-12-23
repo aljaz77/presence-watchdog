@@ -5,7 +5,7 @@ It looks through the camera every few seconds: the colour camera, and, if the PC
 has one, the infrared camera that Windows Hello uses. Everything runs on your PC.
 No pictures are saved and nothing is uploaded.
 
-**Version 0.4.0.** Free software under the GPL-3.0. Real-world testing is not
+**Version 0.5.0.** Free software under the GPL-3.0. Real-world testing is not
 finished: see the open list in [docs/TESTING.md](docs/TESTING.md).
 
 ## Install
@@ -100,6 +100,24 @@ With default settings (a check every 3 seconds, about 3 seconds per check):
 | A face that cannot be judged (turned away, bad light) | 3 checks | 12 to 16 s |
 | You, with somebody beside you | never (can be switched on) | |
 
+Two settings change this:
+
+- **Stay unlocked while I am still there** (off by default): for up to 2 minutes
+  after you were last recognised, turning away does not count. An unclear face, a
+  person seen without a face, or keyboard and mouse use is enough. It cannot tell
+  *who* a person without a visible face is, so somebody who takes your place and
+  keeps their face hidden also gets this time, and something that looks like a
+  person (a coat on the chair, for example) could delay locking as long.
+- **Lock when nobody is there** (on by default): turn it off when you need the
+  screen to stay on. An empty chair, or a covered camera, then does not lock, and
+  the display and sleep timeouts are held off while the watchdog is really
+  watching (not while paused, locked, or with failed cameras). Once the chair is
+  empty it checks more often, and the first look at somebody else locks, even an
+  unclear face. That can also lock as you come back; if so, raise *Unclear face
+  while I am away*. Faces smaller than *Smallest face that counts* are still
+  ignored, so somebody reading the screen from further away is not noticed. A
+  screen saver, closing the lid, or a company lock policy is not held off.
+
 One clear sighting of you resets the count. It does not check while Windows is
 locked, during Remote Desktop, while paused, or for 20 s after start, unlock or
 wake-up. Before 0.4.0 the defaults were more relaxed; the *Balanced* preset
@@ -124,6 +142,7 @@ consenting colleague sit down.
 |---|---|
 | Does not recognise you | add training in that situation; only then lower *Counts as you from* (default 0.60) |
 | Says "unclear" when you face your main screen | raise *How far a head may turn* (advanced) until it is just above your *head turn* number |
+| Locks when you turn away | *Stay unlocked while I am still there* |
 | Locks too eagerly | the *Balanced* or *Relaxed* preset, or more checks for *Nobody there* or *Unclear face* |
 | "Possible photo" in bright sunlight | turn off *Infrared must also see a face* (weakens protection) |
 | Camera light blinks too often | longer *Time between checks* |
@@ -195,7 +214,7 @@ Start with [AGENTS.md](AGENTS.md). Short version, in PowerShell, with Python 3.1
 powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
 ```
 
-`setup.ps1` creates `.venv`; the two face models must be downloaded into
+`setup.ps1` creates `.venv`; the three models must be downloaded into
 `models\` as described in [models/MODELS.md](models/MODELS.md). Then open the
 app with `Open Presence Watchdog.bat`, or use the scripts in `scripts\`.
 `packaging\build.ps1` builds the installer and the portable zip.

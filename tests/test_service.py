@@ -20,6 +20,8 @@ class World:
         self.statuses = []
         self.errors = {}
         self.during_check = lambda: None
+        self.idle_s = None
+        self.screen = []
         self.pause = PauseControl(clock=lambda: self.now)
         self.service = Service(
             Config(),
@@ -33,6 +35,8 @@ class World:
             clock=lambda: self.now,
             on_status=self.statuses.append,
             on_notice=self.notices.append,
+            idle_seconds=lambda: self.idle_s,
+            keep_screen_on=lambda on: self.screen.append(on) or True,
         )
 
     def check(self):
@@ -51,6 +55,85 @@ class World:
         end = self.now + seconds
         while self.now < end:
             self.now += self.service.step()
+
+
+class PresenceOptionTests(unittest.TestCase):
+    def world(self, **lock):
+        world = World()
+        for key, value in lock.items():
+            world.service.config.lock.__dict__[key] = value
+        world.advance(30)  # past the grace period, owner recognised
+        return world
+
+    def test_turned_away_is_forgiven_only_for_a_while(self):
+        world = self.world(smart_presence=True, smart_hold_s=60.0)
+        world.verdict = Verdict.UNCERTAIN
+        world.advance(50)
+        self.assertEqual(world.locks, 0)
+        world.advance(40)
+        self.assertEqual(world.locks, 1)
+
+    def test_typing_covers_an_unseen_face_until_it_stops(self):
+        world = self.world(smart_presence=True)
+        world.verdict = Verdict.NOBODY
+        world.idle_s = 2.0
+        world.advance(60)
+        self.assertEqual(world.locks, 0)
+        world.idle_s = 60.0
+        world.advance(20)
+        self.assertEqual(world.locks, 1)
+
+    def test_stranger_typing_locks_and_ends_the_hold(self):
+        world = self.world(smart_presence=True)
+        world.idle_s = 1.0
+        world.verdict = Verdict.STRANGER
+        world.advance(10)
+        self.assertEqual(world.locks, 1)
+
+    def test_empty_chair_ignored_but_stranger_still_locks(self):
+        world = self.world(lock_on_empty_chair=False)
+        world.verdict = Verdict.NOBODY
+        world.advance(600)
+        self.assertEqual(world.locks, 0)
+        self.assertEqual(world.statuses[-1], "Watching, an empty chair does not lock, screen kept on")
+        world.verdict = Verdict.STRANGER
+        world.advance(20)
+        self.assertEqual(world.locks, 1)
+
+
+    def test_screen_stays_on_only_while_watching_in_that_mode(self):
+        self.assertEqual(self.world().screen, [])
+        world = self.world(lock_on_empty_chair=False)
+        self.assertEqual(world.screen, [True])
+        world.pause.pause(60)
+        world.advance(5)
+        self.assertEqual(world.screen, [True, False])
+        world.advance(100)
+        self.assertEqual(world.screen, [True, False, True])
+        world.verdict = Verdict.STRANGER
+        world.advance(10)
+        self.assertTrue(world.locked)
+        self.assertEqual(world.screen[-1], False)
+
+    def test_screen_timeout_returns_when_cameras_fail_for_good(self):
+        world = self.world(lock_on_empty_chair=False)
+        world.verdict = Verdict.UNAVAILABLE
+        world.advance(6)
+        self.assertEqual(world.screen, [True])
+        world.advance(30)
+        self.assertEqual(world.screen, [True, False])
+
+    def test_screen_timeout_returns_when_the_loop_ends(self):
+        world = self.world(lock_on_empty_chair=False)
+        world.service._wait = lambda _s: True
+        world.service.run()
+        self.assertEqual(world.screen, [True, False])
+
+    def test_checks_come_faster_while_away(self):
+        world = self.world(lock_on_empty_chair=False)
+        world.verdict = Verdict.NOBODY
+        world.advance(10)
+        self.assertEqual(world.service.step(), world.service.config.timing.recheck_interval_s)
 
 
 class ServiceTests(unittest.TestCase):

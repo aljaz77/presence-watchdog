@@ -30,6 +30,8 @@ def describe_state(running: bool, status: dict | None, now: float) -> tuple[str,
         return "Test mode", f"{text}. It never locks in test mode.", AMBER
     if text.startswith("Watching with one camera"):
         return "Protecting", text.split(":", 1)[-1].strip().capitalize() + ". Checking with the other one.", AMBER
+    if "an empty chair does not lock" in text:
+        return "Protecting", f"{text}. It will lock Windows when it sees somebody else.", AMBER
     if text.startswith("Watching"):
         return "Protecting", f"{text}. It will lock Windows when you are not there.", GREEN
     if text.startswith("Waiting"):

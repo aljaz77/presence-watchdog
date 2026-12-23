@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from .cameras import COLOR, INFRARED, list_cameras
 from .config import Config
-from .paths import DETECTOR_MODEL, PROFILE_FILE, RECOGNIZER_MODEL
+from .paths import DETECTOR_MODEL, PERSON_MODEL, PROFILE_FILE, RECOGNIZER_MODEL
 
 OK, WARN, FAIL = "ok", "warn", "fail"
 
@@ -27,6 +27,7 @@ _TOASTS = r"Software\Microsoft\Windows\CurrentVersion\PushNotifications"
 MODEL_HASHES = {
     DETECTOR_MODEL: "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
     RECOGNIZER_MODEL: "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79",
+    PERSON_MODEL: "4b82da9944b88577175ee23a459dce2e26e6e4be573def65b1055dc2d9720186",
 }
 
 
@@ -81,7 +82,7 @@ def notifications(read=_read) -> Check:
 
 
 def models() -> Check:
-    name = "Face models"
+    name = "Recognition models"
     for path, expected in MODEL_HASHES.items():
         if not path.exists():
             return Check(name, FAIL, f"Missing: {path.name} (see models\\MODELS.md)")
@@ -91,7 +92,7 @@ def models() -> Check:
                 digest.update(block)
         if digest.hexdigest() != expected:
             return Check(name, FAIL, f"Changed or damaged: {path.name}")
-    return Check(name, OK, "Both models are present and unchanged.")
+    return Check(name, OK, "All models are present and unchanged.")
 
 
 async def cameras(config: Config) -> list[Check]:

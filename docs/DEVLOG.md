@@ -1,5 +1,31 @@
 # Development log
 
+## 2026-12-23: smart presence and empty chair options
+
+**Request.** Do not lock while the owner is there but turned away and briefly not
+recognised; and an option not to lock for an empty chair while still locking for an
+unknown person.
+
+**Done.** `smart_presence`, `smart_hold_s` and `lock_on_empty_chair` in `[lock]`,
+decided in `policy.LockPolicy`; `winsys.seconds_since_input`; status text (D32, D33).
+
+**Added on request.** With the empty chair ignored: screen timeout held off, and
+stricter, faster checks once the chair is empty (D34). Found while doing it: Home
+still promised to lock an empty chair; fixed.
+
+**Person detection** (D35). NanoDet downloaded with the owner's approval, SHA-256
+checked against the repository. Traps: OpenCV 5.0 returns its outputs in another
+order than the sample code expects, so they are matched by shape; and this file has
+three output levels, not the four in the sample code.
+
+**Verified.** 137 unit tests. Person detection measured with both cameras, facing
+the screen only.
+
+**Version 0.5.0 built** (not published). Controlled folder access blocked Inno
+Setup from writing to `dist\`; `build.ps1` now goes through a temp folder.
+
+**Left to do.** The unverified items in TESTING.md; tag and GitHub release.
+
 ## 2026-11-29: defaults, colour only, installer, GitHub, version 0.4.0 (built with Claude Code)
 
 **Request.** The owner found the defaults too lenient and sent the settings that

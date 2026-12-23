@@ -280,6 +280,9 @@ class StatusTests(Folder):
         self.assertEqual(self.headline(status="Watching (test mode)", mode="test"), "Test mode")
         self.assertEqual(self.headline(status="Remote desktop session; not checking"), "On hold")
         self.assertEqual(describe_state(True, None, 0)[0], "Starting")
+        # Rule 10: do not promise to lock an empty chair when that is off.
+        status = {"mode": "protect", "status": "Watching, an empty chair does not lock"}
+        self.assertNotIn("when you are not there", describe_state(True, status, 1000.0)[1])
 
     def test_one_camera_failing_is_shown(self):
         status = {"mode": "protect", "status": "Watching with one camera: infrared camera not working"}

@@ -4,6 +4,33 @@ Results are from the development laptop (see HARDWARE.md). Personal measurements
 of the developer's face are not published; where a number matters for the code,
 only the conclusion is kept.
 
+## Version 0.5.0 (smart presence, empty chair option), 2026-12-23
+
+**Automated:** 137 unit tests pass, 24 of them new: the hold, its time limit, what
+ends it, keyboard and mouse use, ignoring the empty chair, stricter limits while
+away, and when the screen is kept on, in the decision rules and in the loop with a
+fake clock. Run once on real Windows: reading the time since the last input, and
+the screen-on request (accepted; Windows reported the flags as set).
+
+**Person detection, real cameras** (`tools/persontest.py --rounds 6`), one person
+facing the screen: found in all 24 colour and all 24 infrared pictures, lowest
+score 0.82 and 0.73 (limit 0.5), about 20 ms per picture.
+
+**Packaged build:** from the build folder, isolated, random throwaway profile:
+`doctor` passed with all three models, and `check --count 2`, with settings that
+ignore every face, reported "a person without a visible face" both times (3.0 s per
+check). Installer about 80 MB, portable zip about 102 MB.
+
+**Not verified for 0.5.0**
+- [ ] Person detection turned fully away, and on the empty chair (also with a coat
+      on it): run `tools/persontest.py`
+- [ ] The 0.5.0 installer run (built, not installed) and the packaged app by hand
+- [ ] Both options with real cameras: turned away with and without typing, walking
+      away, and a second person sitting down within the hold time
+- [ ] The screen really staying on past its timeout, on mains and on battery
+- [ ] How often coming back to the empty chair locks the owner out
+- [ ] The four new settings seen on screen
+
 ## Version 0.4.0 (defaults, colour only, packaged build), 2026-11-29
 
 **Automated:** 113 unit tests; all pass except `test_lock_state_is_readable`,

@@ -58,6 +58,20 @@ SETTINGS: list[Setting] = [
             "Used once something looks wrong.", "Timing", 0.5, 60, 0.5, "s"),
     Setting("timing", "grace_after_unlock_s", "Quiet time after unlock",
             "No checks right after start, unlock or wake-up.", "Timing", 5, 600, 5, "s"),
+    Setting("lock", "smart_presence", "Stay unlocked while I am still there",
+            "For a while after you were last recognised, turning away does not count: an unclear "
+            "face, a person without a visible face, or keyboard and mouse use is enough. "
+            "A clear stranger still locks.",
+            "When to lock"),
+    Setting("lock", "smart_hold_s", "For at most",
+            "Counted from the last time you were recognised.", "When to lock", 10, 3600, 10, "s"),
+    Setting("lock", "lock_on_empty_chair", "Lock when nobody is there",
+            "Turn off when you need the screen to stay on: an empty chair then does not lock, and "
+            "the screen does not time out. While you are away, one clear look at somebody else locks.",
+            "When to lock"),
+    Setting("lock", "checks_unclear_when_away", "Unclear face while I am away: checks to lock",
+            "Only used when the option above is off. 1 is the most sensitive, but may also lock as "
+            "you come back.", "When to lock", 1, 100),
     Setting("lock", "checks_nobody", "Nobody there: checks to lock",
             "Empty chair.", "When to lock", 1, 100),
     Setting("lock", "checks_stranger", "Someone else: checks to lock",

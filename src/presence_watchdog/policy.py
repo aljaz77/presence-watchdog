@@ -119,6 +119,13 @@ class Decision:
     lock: bool
     score: float  # 0 = all well, 1 = lock
     reason: str = ""
+    held: str = ""  # why a suspicious check was forgiven
+    counted: bool = False  # this check added to the score
+    away: bool = False  # the chair counts as empty, and that is allowed
+
+
+# Keyboard or mouse use this recent means somebody is at the laptop right now.
+INPUT_RECENT_S = 10.0
 
 
 class LockPolicy:
@@ -128,6 +135,16 @@ class LockPolicy:
     of that kind needed to lock. So mixed sequences (nobody, uncertain, nobody)
     add up correctly. One clear sighting of the owner resets the score.
     A check with no usable camera changes nothing.
+
+    With `smart_presence`, for `smart_hold_s` after the owner was last
+    recognised, an unclear face or a person without a visible face is forgiven,
+    and so is an empty picture while the keyboard or mouse is in use. A clear stranger or a
+    possible photo ends this until the owner is recognised again.
+
+    Without `lock_on_empty_chair`, as many empty checks as would have locked mean
+    "away" instead. From then until the owner is recognised, forgiveness is over
+    and a stranger or possible photo locks at the first check, an unclear face
+    after `checks_unclear_when_away`.
     """
 
     _EPSILON = 1e-9
@@ -135,12 +152,40 @@ class LockPolicy:
     def __init__(self, rules: LockRules):
         self.rules = rules
         self.score = 0.0
+        self._owner_seen: float | None = None
+        self._empty_checks = 0
+
+    @property
+    def _away(self) -> bool:
+        return not self.rules.lock_on_empty_chair and self._empty_checks >= self.rules.checks_nobody
 
     def reset(self) -> None:
         self.score = 0.0
+        self._owner_seen = None
+        self._empty_checks = 0
+
+    def _held(self, verdict: Verdict, now: float, idle_s: float | None, person: bool) -> str:
+        if not self.rules.smart_presence or self._owner_seen is None:
+            return ""
+        if verdict not in (Verdict.NOBODY, Verdict.UNCERTAIN):
+            return ""
+        if now - self._owner_seen > self.rules.smart_hold_s:
+            return ""
+        if idle_s is not None and idle_s <= INPUT_RECENT_S:
+            return "keyboard or mouse in use"
+        if verdict is Verdict.UNCERTAIN:
+            return "a face is still there"
+        if person:
+            return "a person is still there"
+        return ""
 
     def _checks_needed(self, verdict: Verdict) -> int | None:
         r = self.rules
+        if self._away:
+            if verdict in (Verdict.STRANGER, Verdict.SPOOF):
+                return 1
+            if verdict is Verdict.UNCERTAIN:
+                return min(r.checks_unclear_when_away, r.checks_uncertain)
         if verdict is Verdict.NOBODY:
             return r.checks_nobody
         if verdict is Verdict.STRANGER:
@@ -153,18 +198,41 @@ class LockPolicy:
             return r.checks_others_present
         return None
 
-    def update(self, verdict: Verdict) -> Decision:
+    def update(
+        self, verdict: Verdict, now: float = 0.0, idle_s: float | None = None, person: bool = False
+    ) -> Decision:
+        """`now` is a monotonic time in seconds, `idle_s` the seconds since the
+        last keyboard or mouse input (None if unknown), `person` that somebody is
+        there although no face is visible."""
         if verdict is Verdict.UNAVAILABLE:
             return Decision(False, self.score)
+        if verdict in (Verdict.OWNER, Verdict.OWNER_WITH_OTHERS):
+            self._owner_seen = now
+            self._empty_checks = 0
+        elif verdict in (Verdict.STRANGER, Verdict.SPOOF):
+            self._owner_seen = None
+        held = self._held(verdict, now, idle_s, person)
+        if held:
+            self.score = 0.0
+            self._empty_checks = 0
+            return Decision(False, 0.0, held=held)
+        if verdict is Verdict.NOBODY and not self.rules.lock_on_empty_chair:
+            # Neither for nor against: what was seen before still counts.
+            self._empty_checks += 1
+            if self._away:
+                self._owner_seen = None
+            return Decision(False, self.score, away=self._away)
+        if not self._away:
+            self._empty_checks = 0  # only empty checks in a row mean "away"
         needed = self._checks_needed(verdict)
         if needed is None:
-            self.reset()
+            self.score = 0.0
             return Decision(False, 0.0)
         self.score += 1.0 / needed
         if self.score >= 1.0 - self._EPSILON:
             self.reset()
             return Decision(True, 1.0, verdict.value)
-        return Decision(False, self.score)
+        return Decision(False, self.score, counted=True, away=self._away)
 
 
 class LockLoopBreaker:
@@ -193,5 +261,7 @@ def describe(config: Config) -> str:
         f"lock after nobody x{r.checks_nobody}, stranger x{r.checks_stranger}, "
         f"uncertain x{r.checks_uncertain}, spoof x{r.checks_spoof}; "
         f"lock when others present: {r.lock_when_others_present}; "
+        f"lock on empty chair: {r.lock_on_empty_chair}; "
+        f"smart presence: {f'{r.smart_hold_s:g}s' if r.smart_presence else 'off'}; "
         f"IR confirmation: {r.require_ir_confirmation}"
     )

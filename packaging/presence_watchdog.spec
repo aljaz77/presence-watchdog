@@ -15,6 +15,7 @@ ROOT = HERE.parent
 datas = [
     (str(ROOT / "models" / "face_detection_yunet_2023mar.onnx"), "models"),
     (str(ROOT / "models" / "face_recognition_sface_2021dec.onnx"), "models"),
+    (str(ROOT / "models" / "object_detection_nanodet_2022nov.onnx"), "models"),
     (str(ROOT / "models" / "MODELS.md"), "models"),
     (str(HERE / "icon.ico"), "."),
 ]

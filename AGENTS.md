@@ -6,7 +6,7 @@ Read this first, then the file you need.
 
 A Windows tray program that locks the workstation when the enrolled owner is not
 in front of the laptop, plus a desktop app to control it. Python 3.12, OpenCV
-(YuNet + SFace), WinRT MediaCapture for the colour and infrared cameras, pywin32
+(YuNet + SFace, NanoDet for people without a visible face), WinRT MediaCapture for the colour and infrared cameras, pywin32
 for the tray, tkinter for the app. Two separate processes: the **watchdog**
 (`run`) and the **app** (`gui`).
 
@@ -44,6 +44,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
 ```
 ```powershell
 .\.venv\Scripts\python.exe tools\soaktest.py --checks 150
+```
+```powershell
+.\.venv\Scripts\python.exe tools\persontest.py --rounds 10
 ```
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\packaging\build.ps1
@@ -90,7 +93,7 @@ false` in the test config, before triggering protected actions (including the
 If you screenshot the app, capture only its window, and never the Training or
 Live view pages while a camera runs (rule 1).
 
-The three tools use the real cameras. One unit test
+The four tools use the real cameras. One unit test
 (`test_lock_state_is_readable`) expects an unlocked Windows desktop.
 
 ## Rules that must keep holding
@@ -161,6 +164,9 @@ changes. Write "not tested" when something is not tested.
   Re-run `setup.ps1` after moving the folder.
 - PyInstaller warns "missing module named winrt....MediaCapture..." and similar:
   those are class names, not modules; the winrt package's own hook handles it.
+- Windows' Controlled folder access can block Inno Setup from writing below
+  Documents ("Access is denied"; Defender event 1123). `build.ps1` therefore lets
+  it write to a temp folder. Do not change that Windows setting.
 - Process starts and shortcuts must go through `control.launcher()`, never
   `sys.executable` directly: in the packaged build that is the console or
   window-less .exe, not Python.

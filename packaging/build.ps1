@@ -3,7 +3,7 @@
 #   PresenceWatchdog-<version>-portable.zip  unzip and run, keeps data next to it
 #   SHA256SUMS.txt
 #
-# Needs: .venv from scripts\setup.ps1, the two models in models\, PyInstaller
+# Needs: .venv from scripts\setup.ps1, the three models in models\, PyInstaller
 # (pip install pyinstaller) and Inno Setup 6 (only for the installer).
 # Run from anywhere:  powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 param(
@@ -100,9 +100,14 @@ if (-not $NoInstaller) {
         "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
     ) | Where-Object { Test-Path $_ } | Select-Object -First 1
     if (-not $iscc) { throw "Inno Setup 6 not found; use -NoInstaller or install it." }
-    & $iscc /Q "/DAppVersion=$version" "/DSourceDir=$app" packaging\installer.iss
+    # Written to a temp folder first: Windows' Controlled folder access can stop
+    # Inno Setup from writing below Documents.
+    $setup = "PresenceWatchdog-$version-setup.exe"
+    $setupOut = Join-Path ([IO.Path]::GetTempPath()) "presence-watchdog-setup"
+    & $iscc /Q "/O$setupOut" "/DAppVersion=$version" "/DSourceDir=$app" packaging\installer.iss
     if ($LASTEXITCODE) { throw "Inno Setup failed." }
-    Write-Host "Installer: $(Join-Path $dist "PresenceWatchdog-$version-setup.exe")"
+    Move-Item -Force (Join-Path $setupOut $setup) (Join-Path $dist $setup)
+    Write-Host "Installer: $(Join-Path $dist $setup)"
 }
 
 $sums = Get-ChildItem $dist -File -Filter "PresenceWatchdog-$version-*" |

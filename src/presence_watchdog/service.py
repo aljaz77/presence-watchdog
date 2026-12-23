@@ -61,6 +61,8 @@ class Service:
         on_notice: Callable[[str], None] = lambda _text: None,
         on_check: Callable[[object, float], None] = lambda _result, _score: None,
         new_config: Callable[[], Config | None] = lambda: None,
+        idle_seconds: Callable[[], float | None] = lambda: None,
+        keep_screen_on: Callable[[bool], bool] = lambda _on: True,
     ):
         self.config = config
         self._check = check
@@ -75,6 +77,9 @@ class Service:
         self._notice = on_notice
         self._on_check = on_check
         self._new_config = new_config
+        self._idle_seconds = idle_seconds
+        self._set_screen_on = keep_screen_on
+        self._screen_on = False
         self.policy = LockPolicy(config.lock)
         self.breaker = LockLoopBreaker(config.lock)
         self._grace_until = clock() + config.timing.grace_after_unlock_s
@@ -99,7 +104,24 @@ class Service:
         if self.config.app.show_notifications:
             self._notice(text)
 
+    def _keep_screen_on(self, on: bool) -> None:
+        """Only while really watching: otherwise Windows' own timeout is the
+        last thing that protects an unattended laptop."""
+        if on == self._screen_on:
+            return
+        if self._set_screen_on(on):
+            self._screen_on = on
+            log.info("Screen timeout %s", "held off" if on else "back to normal")
+        else:
+            log.debug("Windows refused to change the screen timeout")
+
     def run(self) -> None:
+        try:
+            self._run()
+        finally:
+            self._keep_screen_on(False)
+
+    def _run(self) -> None:
         delay = _IDLE_POLL_S
         while True:
             before = self._clock()
@@ -113,6 +135,7 @@ class Service:
                 log.exception("Unexpected error; continuing")
                 self._on_status("NOT PROTECTING: internal error, see log")
                 self.policy.reset()
+                self._keep_screen_on(False)
                 delay = 10.0
 
     def _start_grace(self, why: str) -> None:
@@ -122,6 +145,7 @@ class Service:
 
     def _idle(self, state: str, status: str) -> float:
         """Enter or stay in a state where no checks happen."""
+        self._keep_screen_on(False)
         if state != self._idle_state:
             self._idle_state = state
             self.policy.reset()
@@ -160,14 +184,20 @@ class Service:
             return self._idle(*blocked)
 
         verdict = result.verdict
-        decision = self.policy.update(verdict)
+        idle_s = self._idle_seconds() if self.config.lock.smart_presence else None
+        decision = self.policy.update(verdict, self._clock(), idle_s, result.person)
         # Log changes and everything suspicious, not every quiet check.
         quiet = verdict is self._last_verdict and verdict is Verdict.OWNER
         if not quiet or self.config.app.log_every_check:
-            log.info("%s | score %.2f", result.summary(), decision.score)
+            held = f" | held: {decision.held}" if decision.held else ""
+            log.info("%s | score %.2f%s", result.summary(), decision.score, held)
         else:
             log.debug("%s", result.summary())
         self._last_verdict = verdict
+        failing = self._unavailable_count + 1 if verdict is Verdict.UNAVAILABLE else 0
+        self._keep_screen_on(
+            not self.config.lock.lock_on_empty_chair and failing < _UNAVAILABLE_WARNING_AFTER
+        )
         self._report_availability(verdict, result)
         self._on_check(result, decision.score)
 
@@ -179,7 +209,8 @@ class Service:
             self._unavailable_count = 0
             self._do_lock(reason)
             return _IDLE_POLL_S
-        if decision.score > 0:
+        # While away, look more often: whoever comes next may not be the owner.
+        if decision.counted or decision.away:
             return self.config.timing.recheck_interval_s
         return self.config.timing.check_interval_s
 
@@ -210,6 +241,10 @@ class Service:
                 status += " with the colour camera only"
             elif not self.config.color.enabled:
                 status += " with the infrared camera only"
+        if not self.config.lock.lock_on_empty_chair:
+            status += ", an empty chair does not lock"
+            if self._screen_on:
+                status += ", screen kept on"
         self._on_status(status + (" (test mode)" if self.dry_run else ""))
 
     def _do_lock(self, reason: str) -> None:

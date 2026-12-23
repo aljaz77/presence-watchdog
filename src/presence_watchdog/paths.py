@@ -36,6 +36,7 @@ else:
 
 DETECTOR_MODEL = MODELS / "face_detection_yunet_2023mar.onnx"
 RECOGNIZER_MODEL = MODELS / "face_recognition_sface_2021dec.onnx"
+PERSON_MODEL = MODELS / "object_detection_nanodet_2022nov.onnx"
 CONFIG_FILE = Path(os.environ.get("PRESENCE_WATCHDOG_CONFIG") or HOME / "config.toml")
 
 # Private, machine-specific data. Ignored by git.

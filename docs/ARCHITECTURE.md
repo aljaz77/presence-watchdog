@@ -36,6 +36,7 @@ cameras.grab_burst(IR)  ───┘   (detect + embed   └─ policy.summarize
 | `policy.py` | all decisions (pure Python) |
 | `cameras.py` | WinRT MediaCapture, frame conversion, lit infrared frames |
 | `faces.py` | YuNet detection, SFace embedding, template matching |
+| `persons.py` | NanoDet: is a person there, face or not |
 | `checker.py` | one check: both cameras to one `CheckResult` |
 | `service.py` | the loop: grace, pause, locked, remote, sleep, lock-loop breaker |
 | `tray.py` | notification-area icon and menu |
@@ -82,6 +83,12 @@ infrared only with infrared samples.
 **Over time** (`policy.LockPolicy`): a suspicious verdict adds `1/N` to a score,
 `N` being the checks needed for that verdict. Score 1 locks. `owner` resets it.
 `unavailable` leaves it unchanged. `owner_with_others` counts only if enabled.
+`nobody` leaves it unchanged when `lock_on_empty_chair` is off; `checks_nobody` of
+them in a row then mean "away", with stricter limits until the owner is seen. The
+service holds off the screen timeout in that mode. With
+`smart_presence`, `uncertain` (and `nobody` during keyboard or mouse use, or when
+`persons.py` sees a person) resets it
+for up to `smart_hold_s` after the owner was last recognised; the log says "held".
 Separately, if `lock_when_camera_unavailable_after` is above 0, that many
 unavailable checks in a row lock.
 

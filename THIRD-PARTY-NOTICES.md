@@ -16,9 +16,10 @@ Their licence texts are in the `licenses` folder next to the program.
 | PyInstaller bootloader | 6.21.0 | GPL-2.0 with an exception that allows distributing programs built with it | https://pyinstaller.org |
 | YuNet face detector (`face_detection_yunet_2023mar.onnx`) | 2023mar | MIT | https://github.com/opencv/opencv_zoo |
 | SFace face recogniser (`face_recognition_sface_2021dec.onnx`) | 2021dec | Apache-2.0 | https://github.com/opencv/opencv_zoo |
+| NanoDet person detector (`object_detection_nanodet_2022nov.onnx`) | 2022nov | Apache-2.0 | https://github.com/opencv/opencv_zoo |
 
 OpenCV's FFmpeg plugin (`opencv_videoio_ffmpeg`) is deliberately left out of the
 package, because the program never reads video files.
 
-The face models are not stored in the git repository; `models/MODELS.md` says
+The models are not stored in the git repository; `models/MODELS.md` says
 where to download them and lists their SHA-256 checksums.

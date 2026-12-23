@@ -24,6 +24,13 @@ _SM_REMOTESESSION = 0x1000
 
 _user32 = ctypes.WinDLL("user32", use_last_error=True)
 _wtsapi32 = ctypes.WinDLL("wtsapi32", use_last_error=True)
+_kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+_ES_SYSTEM_REQUIRED = 0x00000001
+_ES_DISPLAY_REQUIRED = 0x00000002
+_ES_CONTINUOUS = 0x80000000
+_kernel32.SetThreadExecutionState.argtypes = [wintypes.DWORD]
+_kernel32.SetThreadExecutionState.restype = wintypes.DWORD
 
 _wtsapi32.WTSQuerySessionInformationW.argtypes = [
     wintypes.HANDLE,
@@ -72,6 +79,26 @@ def is_session_locked() -> bool | None:
 
 def is_remote_session() -> bool:
     return bool(_user32.GetSystemMetrics(_SM_REMOTESESSION))
+
+
+def seconds_since_input() -> float | None:
+    """Time since the last keyboard or mouse input in this session. Only the
+    time: nothing about what was typed."""
+    try:
+        ticks = win32api.GetTickCount() - win32api.GetLastInputInfo()
+    except pywintypes.error:
+        return None
+    return (ticks & 0xFFFFFFFF) / 1000.0  # the tick counter wraps after 49 days
+
+
+def keep_screen_on(on: bool) -> bool:
+    """Hold off the display and sleep timeouts, or stop doing so.
+
+    Windows ties this to the calling thread, so call it from the same long-lived
+    thread each time. It ends by itself when that thread ends.
+    """
+    flags = _ES_CONTINUOUS | (_ES_DISPLAY_REQUIRED | _ES_SYSTEM_REQUIRED if on else 0)
+    return bool(_kernel32.SetThreadExecutionState(flags))
 
 
 def lock_workstation() -> bool:

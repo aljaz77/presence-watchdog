@@ -141,3 +141,39 @@ MIT, Apache-2.0, BSD and PSF components; their notices ship in `licenses\`.
 were trimmed of personal measurements and details of the development laptop
 before publishing (owner's choice). Commits use the owner's GitHub no-reply
 address.
+
+**D32. "Stay unlocked while I am still there" is time-limited and off by default**
+(2026-12-23, asked for by the owner). After the owner is recognised, unclear faces
+are forgiven, and unclear or empty pictures too while there was keyboard or mouse
+input in the last 10 s, for at most `smart_hold_s` since the last recognition. A
+stranger or possible photo ends it. Only the time since the last input is read,
+never keys. Cost: somebody who sits down after the owner left and keeps their face
+unclear is tolerated until the time is up. A person turned fully away, not typing,
+still looks like an empty chair, because only faces are detected.
+
+(The last sentence was solved the same day, see D35.)
+
+**D33. The empty chair can be ignored** (`lock_on_empty_chair = false`,
+2026-12-23, asked for by the owner). Such a check neither adds to nor clears the
+score, so a stranger cannot erase evidence by ducking away. The status text says
+that an empty chair does not lock (rule 4). A covered lens looks like an empty
+chair and then does not lock either.
+
+**D34. With the empty chair ignored, keep the screen on and trust less**
+(2026-12-23, asked for by the owner: this mode is for when the screen must stay
+on). `SetThreadExecutionState` from the watch thread, so Windows drops it if the
+program dies. Released while paused, locked, remote, or after 6 checks without a
+camera: then Windows' own timeout is the last protection. After `checks_nobody`
+empty checks in a row the chair counts as "away": forgiveness (D32) ends, checks
+come at the recheck interval, a stranger or possible photo locks at once and an
+unclear face after `checks_unclear_when_away` (1). The smallest face size was not
+lowered, because distant faces are poorly recognised and the owner walking about
+the room would cause locks.
+
+**D35. NanoDet tells "turned away" from "empty chair"** (2026-12-23; the owner
+approved the download). Chosen over YOLOX-S (ten times the size) and MediaPipe's
+detector (no accuracy listed). It runs only with `smart_presence` on and no face in
+either camera, and can only do one thing: extend the hold of D32 within its time
+limit. It never locks and never identifies. If the model is missing or fails, the
+answer is "nobody", which is stricter, with one log line and a failed health check.
+A person must be at least 0.2 of the picture wide, score 0.5, in two pictures.

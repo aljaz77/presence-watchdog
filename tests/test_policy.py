@@ -170,5 +170,91 @@ class LockLoopBreakerTests(unittest.TestCase):
         self.assertFalse(any(breaker.record_lock(t) for t in (0, 400, 800, 1200)))
 
 
+class PresenceOptionTests(unittest.TestCase):
+    def policy(self, **kwargs):
+        rules = LockRules(checks_nobody=2, checks_stranger=2, checks_uncertain=3, **kwargs)
+        return LockPolicy(rules)
+
+    def test_smart_presence_is_off_by_default(self):
+        policy = self.policy()
+        policy.update(Verdict.OWNER, 0.0, 0.0)
+        self.assertTrue(policy.update(Verdict.UNCERTAIN, 1.0, 0.0).score > 0)
+
+    def test_nothing_is_held_before_the_owner_was_seen(self):
+        policy = self.policy(smart_presence=True)
+        self.assertEqual(policy.update(Verdict.UNCERTAIN, 1.0, 0.0).held, "")
+
+    def test_hold_needs_a_face_or_input_and_expires(self):
+        policy = self.policy(smart_presence=True, smart_hold_s=60.0)
+        policy.update(Verdict.OWNER, 0.0)
+        self.assertTrue(policy.update(Verdict.UNCERTAIN, 10.0, None).held)
+        self.assertTrue(policy.update(Verdict.NOBODY, 20.0, 1.0).held)
+        self.assertFalse(policy.update(Verdict.NOBODY, 30.0, 30.0).held)
+        self.assertFalse(policy.update(Verdict.UNCERTAIN, 61.0, 0.0).held)
+
+    def test_stranger_or_photo_ends_the_hold(self):
+        for verdict in (Verdict.STRANGER, Verdict.SPOOF):
+            policy = self.policy(smart_presence=True)
+            policy.update(Verdict.OWNER, 0.0)
+            policy.update(verdict, 1.0, 0.0)
+            self.assertEqual(policy.update(Verdict.UNCERTAIN, 2.0, 0.0).held, "", verdict)
+
+    def test_reset_forgets_the_owner(self):
+        policy = self.policy(smart_presence=True)
+        policy.update(Verdict.OWNER, 0.0)
+        policy.reset()
+        self.assertEqual(policy.update(Verdict.UNCERTAIN, 1.0, 0.0).held, "")
+
+    def test_person_without_a_face_is_held_only_for_the_owner_and_a_while(self):
+        policy = self.policy(smart_presence=True, smart_hold_s=60.0)
+        self.assertFalse(policy.update(Verdict.NOBODY, 0.0, None, person=True).held)
+        policy.update(Verdict.OWNER, 1.0)
+        for now in (10.0, 20.0, 30.0):
+            self.assertTrue(policy.update(Verdict.NOBODY, now, None, person=True).held)
+        policy.update(Verdict.NOBODY, 62.0, None, person=True)
+        self.assertTrue(policy.update(Verdict.NOBODY, 63.0, None, person=True).lock)
+
+    def test_person_means_nothing_without_smart_presence(self):
+        policy = self.policy()
+        policy.update(Verdict.OWNER, 0.0)
+        policy.update(Verdict.NOBODY, 1.0, None, person=True)
+        self.assertTrue(policy.update(Verdict.NOBODY, 2.0, None, person=True).lock)
+
+    def test_unknown_face_locks_at_once_while_away(self):
+        for verdict in (Verdict.STRANGER, Verdict.SPOOF, Verdict.UNCERTAIN):
+            policy = self.policy(lock_on_empty_chair=False, smart_presence=True)
+            policy.update(Verdict.OWNER, 0.0)
+            policy.update(Verdict.NOBODY, 1.0)
+            self.assertTrue(policy.update(Verdict.NOBODY, 2.0).away)
+            self.assertTrue(policy.update(verdict, 3.0, 0.0).lock, verdict)
+
+    def test_one_empty_check_is_not_away(self):
+        policy = self.policy(lock_on_empty_chair=False)
+        policy.update(Verdict.OWNER)
+        for _ in range(2):
+            policy.update(Verdict.NOBODY)
+            self.assertFalse(policy.update(Verdict.UNCERTAIN).lock)
+
+    def test_owner_coming_back_ends_away(self):
+        policy = self.policy(lock_on_empty_chair=False)
+        for verdict in (Verdict.NOBODY, Verdict.NOBODY, Verdict.OWNER):
+            policy.update(verdict)
+        self.assertFalse(policy.update(Verdict.UNCERTAIN).lock)
+
+    def test_away_unclear_limit_can_be_relaxed(self):
+        policy = self.policy(lock_on_empty_chair=False, checks_unclear_when_away=2)
+        policy.update(Verdict.NOBODY)
+        policy.update(Verdict.NOBODY)
+        self.assertFalse(policy.update(Verdict.UNCERTAIN).lock)
+        self.assertTrue(policy.update(Verdict.UNCERTAIN).lock)
+
+    def test_ignored_empty_chair_keeps_earlier_evidence(self):
+        policy = self.policy(lock_on_empty_chair=False)
+        policy.update(Verdict.UNCERTAIN)
+        policy.update(Verdict.UNCERTAIN)
+        self.assertFalse(policy.update(Verdict.NOBODY).lock)
+        self.assertTrue(policy.update(Verdict.UNCERTAIN).lock)
+
+
 if __name__ == "__main__":
     unittest.main()

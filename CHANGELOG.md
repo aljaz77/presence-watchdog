@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0 (2026-12-23)
+
+- New setting *Stay unlocked while I am still there* (off by default): for a
+  while after you were last recognised (default 2 minutes), turning away does
+  not count: an unclear face, a person without a visible face (new NanoDet model,
+  3.8 MB), or keyboard and mouse use is enough. A clear stranger still locks.
+- New setting *Lock when nobody is there* (on by default). Off: an empty chair
+  does not lock and the screen does not time out. Somebody else still locks: once
+  the chair is empty, at the first clear look, and by default also at the first
+  unclear face (*Unclear face while I am away: checks to lock*). The status and
+  the Home page say so.
+
 ## 0.4.0 (2026-11-29)
 
 - Stricter defaults: check every 3 s; lock after 1 check for somebody else, 2 for
