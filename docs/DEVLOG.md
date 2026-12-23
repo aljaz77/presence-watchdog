@@ -21,10 +21,10 @@ three output levels, not the four in the sample code.
 **Verified.** 137 unit tests. Person detection measured with both cameras, facing
 the screen only.
 
-**Version 0.5.0 built** (not published). Controlled folder access blocked Inno
+**Version 0.5.0 built** and released on GitHub at the owner's request. Controlled folder access blocked Inno
 Setup from writing to `dist\`; `build.ps1` now goes through a temp folder.
 
-**Left to do.** The unverified items in TESTING.md; tag and GitHub release.
+**Left to do.** The unverified items in TESTING.md.
 
 ## 2026-11-29: defaults, colour only, installer, GitHub, version 0.4.0 (built with Claude Code)
 
