@@ -177,3 +177,25 @@ either camera, and can only do one thing: extend the hold of D32 within its time
 limit. It never locks and never identifies. If the model is missing or fails, the
 answer is "nobody", which is stricter, with one log line and a failed health check.
 A person must be at least 0.2 of the picture wide, score 0.5, in two pictures.
+
+**D36. A camera that cannot see the room is suspicious, not an empty chair**
+(2026-12-23; the owner found that covering the camera got around D33, and suggested
+both parts; replaces the last sentence of D33). `view.py` calls a view blind when
+hardly any part has detail, and changed when under a fifth of the known background
+is left. Only if every working camera is blind or changed, and there is no face,
+is the verdict `camera_blocked`. It counts in every mode and ends the hold of D32,
+or covering the lens and typing would keep the PC open. A darkened room is told
+apart when at least half of the background is still faintly recognisable.
+The background is a 160x90 detail picture in memory, follows slow changes, leaves
+out the area around faces, and is forgotten at every grace period. A view with a
+face in it is always accepted, so moving the laptop while sitting at it is fine.
+With the empty chair allowed, cameras that fail also lock, after the same number of
+checks: there, D8's "warn only" would be a way in. Otherwise D8 stands.
+
+**D37. With the empty chair allowed, a hidden face locks** (2026-12-23, owner's
+choice, knowing that a coat or a passer-by may lock; replaces "it never locks" in
+D35). Needs `checks_person_when_away` (2) checks, so one glimpse is not enough, and
+three quiet checks clear it. While the owner was recognised within `smart_hold_s`
+and the chair was not empty since, it is taken for the owner turned away; after that
+it counts, or a quick swap would never be noticed. Here a broken model is the laxer
+case, so the status says when person detection does not work.

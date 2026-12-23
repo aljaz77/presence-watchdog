@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Next
-1. Work through "NOT verified yet" in TESTING.md, starting with the 0.5.0 and 0.4.0 lists
+1. Work through "NOT verified yet" in TESTING.md, starting with the 0.5.1, 0.5.0 and 0.4.0 lists
    (packaged app with real cameras, installer wizard, a PC without infrared).
 2. Set thresholds from real scores, including a second person (use Live view).
 3. Code-sign the release files, if a certificate becomes available, so
@@ -28,6 +28,9 @@
 - A GitHub Actions build, so releases do not depend on one PC.
 
 ## Known weaknesses
+- With the empty chair allowed, somebody who takes the owner's place within a few
+  seconds and hides their face is taken for the owner turned away, until
+  `smart_hold_s` after the last recognition.
 - With *Stay unlocked while I am still there*, somebody who takes the owner's
   place and keeps their face unclear is tolerated until the hold time ends.
 - With `require_ir_confirmation`, strong sunlight that blinds infrared would show

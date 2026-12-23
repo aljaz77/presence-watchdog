@@ -11,6 +11,10 @@ from .faces import FaceEngine
 from .persons import PersonFinder
 from .policy import CameraReport, Verdict, fuse, summarize
 from .profile import OwnerProfile
+from .view import RoomView, blocked
+
+# A sitting person is about this many face widths wide, to each side.
+_BODY = 1.6
 
 
 @dataclass
@@ -20,6 +24,8 @@ class CheckResult:
     infrared: CameraReport
     errors: dict[str, str]
     person: bool = False  # nobody's face, but somebody is there
+    view: str = ""  # what is wrong with the view of each camera
+    person_failed: bool = False  # person detection is needed but does not work
 
     def summary(self) -> str:
         def one(name: str, report: CameraReport) -> str:
@@ -35,11 +41,12 @@ class CheckResult:
             return f"{name}: best={report.best_similarity:.2f} {'+'.join(flags) or 'unsure'}"
 
         person = " | a person without a visible face" if self.person else ""
-        return f"{self.verdict.value} | {one(COLOR, self.color)} | {one(INFRARED, self.infrared)}{person}"
+        return f"{self.verdict.value} | {one(COLOR, self.color)} | {one(INFRARED, self.infrared)}{person}{self.view}"
 
 
 async def run_check(
-    config: Config, engine: FaceEngine, profile: OwnerProfile, persons: PersonFinder | None = None
+    config: Config, engine: FaceEngine, profile: OwnerProfile,
+    persons: PersonFinder | None = None, room: RoomView | None = None,
 ) -> CheckResult:
     errors: dict[str, str] = {}
 
@@ -61,16 +68,32 @@ async def run_check(
         capture(COLOR, config.color), capture(INFRARED, config.infrared)
     )
 
+    pictures: dict[str, tuple[list, list]] = {}
+
     def report(kind: str, rules: CameraRules, frames) -> CameraReport:
         templates = profile.templates(kind)
-        seen = [engine.observe(f.image, templates, rules) for f in frames]
-        return summarize(seen, rules)
+        seen = [engine.observe_boxes(f.image, templates, rules) for f in frames]
+        people = []
+        for frame, faces in zip(frames, seen):
+            for detection, _ in faces:
+                x, _, width, _ = detection.box
+                middle, total = x + width / 2, frame.image.shape[1]
+                people.append(((middle - _BODY * width) / total, (middle + _BODY * width) / total))
+        pictures[kind] = ([f.image for f in frames], people)
+        return summarize([[face for _, face in faces] for faces in seen], rules)
 
     color = report(COLOR, config.color, color_frames)
     infrared = report(INFRARED, config.infrared, infrared_frames)
     verdict = fuse(color, infrared, config.lock)
-    # Only smart presence uses this, and only when there is no face to go by.
+    view = ""
+    if room is not None:
+        reports = room.look(pictures)
+        if verdict is Verdict.NOBODY and blocked(reports):
+            verdict = Verdict.BLOCKED
+            view = " | " + ", ".join(f"{k} view {'blind' if r.blind else 'changed'}" for k, r in reports.items())
+    # Only these two options use this, and only when there is no face to go by.
     person = False
-    if persons is not None and config.lock.smart_presence and verdict is Verdict.NOBODY:
+    wanted = persons is not None and (config.lock.smart_presence or not config.lock.lock_on_empty_chair)
+    if wanted and verdict is Verdict.NOBODY:
         person = any(persons.present([f.image for f in frames]) for frames in (color_frames, infrared_frames))
-    return CheckResult(verdict, color, infrared, errors, person)
+    return CheckResult(verdict, color, infrared, errors, person, view, wanted and persons.failed)

@@ -193,7 +193,7 @@ class PresenceOptionTests(unittest.TestCase):
         self.assertFalse(policy.update(Verdict.UNCERTAIN, 61.0, 0.0).held)
 
     def test_stranger_or_photo_ends_the_hold(self):
-        for verdict in (Verdict.STRANGER, Verdict.SPOOF):
+        for verdict in (Verdict.STRANGER, Verdict.SPOOF, Verdict.BLOCKED):
             policy = self.policy(smart_presence=True)
             policy.update(Verdict.OWNER, 0.0)
             policy.update(verdict, 1.0, 0.0)
@@ -219,6 +219,42 @@ class PresenceOptionTests(unittest.TestCase):
         policy.update(Verdict.OWNER, 0.0)
         policy.update(Verdict.NOBODY, 1.0, None, person=True)
         self.assertTrue(policy.update(Verdict.NOBODY, 2.0, None, person=True).lock)
+
+    def hidden(self, policy, now):
+        return policy.update(Verdict.NOBODY, now, None, person=True)
+
+    def test_hidden_face_locks_while_away(self):
+        for smart in (False, True):
+            policy = self.policy(lock_on_empty_chair=False, smart_presence=smart)
+            policy.update(Verdict.OWNER, 0.0)
+            policy.update(Verdict.NOBODY, 1.0)
+            policy.update(Verdict.NOBODY, 2.0)
+            self.assertFalse(self.hidden(policy, 3.0).lock)
+            decision = self.hidden(policy, 4.0)
+            self.assertTrue(decision.lock)
+            self.assertIn("person", decision.reason)
+
+    def test_owner_turned_away_is_tolerated_and_a_quick_swap_only_that_long(self):
+        for smart in (False, True):
+            policy = self.policy(lock_on_empty_chair=False, smart_presence=smart, smart_hold_s=60.0)
+            policy.update(Verdict.OWNER, 0.0)
+            for now in range(5, 60, 5):
+                self.assertFalse(self.hidden(policy, now).lock)
+            self.assertFalse(self.hidden(policy, 61.0).lock)
+            self.assertTrue(self.hidden(policy, 65.0).lock)
+
+    def test_people_walking_past_now_and_then_do_not_add_up(self):
+        policy = self.policy(lock_on_empty_chair=False)
+        for _ in range(5):
+            self.assertFalse(self.hidden(policy, 0.0).lock)
+            for _ in range(3):
+                policy.update(Verdict.NOBODY)
+
+    def test_ducking_once_does_not_clear_a_hidden_face(self):
+        policy = self.policy(lock_on_empty_chair=False)
+        self.hidden(policy, 0.0)
+        policy.update(Verdict.NOBODY)
+        self.assertTrue(self.hidden(policy, 2.0).lock)
 
     def test_unknown_face_locks_at_once_while_away(self):
         for verdict in (Verdict.STRANGER, Verdict.SPOOF, Verdict.UNCERTAIN):

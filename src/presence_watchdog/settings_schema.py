@@ -72,6 +72,10 @@ SETTINGS: list[Setting] = [
     Setting("lock", "checks_unclear_when_away", "Unclear face while I am away: checks to lock",
             "Only used when the option above is off. 1 is the most sensitive, but may also lock as "
             "you come back.", "When to lock", 1, 100),
+    Setting("lock", "checks_person_when_away", "Hidden face while I am away: checks to lock",
+            "Only used when 'Lock when nobody is there' is off: a person close by whose face cannot be "
+            "seen. Raise it if a coat on the chair or people walking past lock the laptop.",
+            "When to lock", 1, 100),
     Setting("lock", "checks_nobody", "Nobody there: checks to lock",
             "Empty chair.", "When to lock", 1, 100),
     Setting("lock", "checks_stranger", "Someone else: checks to lock",
@@ -80,6 +84,9 @@ SETTINGS: list[Setting] = [
             "Turned away, bad light, partly hidden.", "When to lock", 1, 100),
     Setting("lock", "checks_spoof", "Possible photo: checks to lock",
             "'You' in colour but no face in infrared.", "When to lock", 1, 100),
+    Setting("lock", "checks_blocked", "Camera covered or moved: checks to lock",
+            "No face, and no camera sees the usual background any more. While an empty chair does not "
+            "lock, this also counts for cameras that stop working.", "When to lock", 1, 100),
     Setting("lock", "require_ir_confirmation", "Infrared must also see a face",
             "Guards against your photo on a phone or monitor. Needs the infrared camera. "
             "Turn off if sunlight causes false alarms.",

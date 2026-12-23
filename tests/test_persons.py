@@ -43,6 +43,7 @@ class PersonFinderTests(unittest.TestCase):
         with self.assertLogs("presence_watchdog", "ERROR") as logs:
             self.assertFalse(finder.present([None]))
             self.assertFalse(finder.present([None]))
+        self.assertTrue(finder.failed)
         self.assertEqual(len(logs.output), 1)
 
     @unittest.skipUnless(PERSON_MODEL.exists(), "model not downloaded")
@@ -54,17 +55,19 @@ class PersonFinderTests(unittest.TestCase):
 
 
 class CheckTests(unittest.TestCase):
-    def check(self, faces, smart):
+    def check(self, faces, smart, empty_locks=True):
         config = Config()
+        config.lock.lock_on_empty_chair = empty_locks
         config.lock.smart_presence = smart
         vector = np.eye(1, 128, dtype=np.float32)
         engine = mock.Mock()
-        engine.observe.return_value = faces
+        engine.observe_boxes.return_value = [(mock.Mock(box=(270, 90, 100, 120)), f) for f in faces]
         persons = mock.Mock()
         persons.present.return_value = True
+        persons.failed = False
 
         async def burst(*_args):
-            return [Frame(None, i) for i in range(4)]
+            return [Frame(np.zeros((360, 640, 3), np.uint8), i) for i in range(4)]
 
         with mock.patch.object(checker, "grab_burst", burst):
             result = asyncio.run(checker.run_check(config, engine, new_profile([vector[0]], [vector[0]]), persons))
@@ -76,6 +79,8 @@ class CheckTests(unittest.TestCase):
         self.assertIn("a person", result.summary())
         result, asked = self.check([], smart=False)
         self.assertEqual((result.person, asked), (False, False))
+        result, asked = self.check([], smart=False, empty_locks=False)
+        self.assertEqual((result.person, asked), (True, True))
         result, asked = self.check([checker_face()], smart=True)
         self.assertEqual((result.verdict, asked), (Verdict.OWNER, False))
 

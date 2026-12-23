@@ -49,6 +49,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
 .\.venv\Scripts\python.exe tools\persontest.py --rounds 10
 ```
 ```powershell
+.\.venv\Scripts\python.exe tools\viewtest.py --rounds 12
+```
+```powershell
 powershell -ExecutionPolicy Bypass -File .\packaging\build.ps1
 ```
 
@@ -93,7 +96,7 @@ false` in the test config, before triggering protected actions (including the
 If you screenshot the app, capture only its window, and never the Training or
 Live view pages while a camera runs (rule 1).
 
-The four tools use the real cameras. One unit test
+The five tools use the real cameras. One unit test
 (`test_lock_state_is_readable`) expects an unlocked Windows desktop.
 
 ## Rules that must keep holding

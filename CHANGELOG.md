@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.1 (2026-12-23)
+
+- Fixed: with *Lock when nobody is there* off, covering the camera got around the
+  protection. A covered lens, a picture held in front of it or a tilted lid now
+  locks after 2 checks (*Camera covered or moved: checks to lock*), in every mode.
+  In that mode, cameras that stop working lock as well.
+- Fixed: in that mode, somebody hiding their face was ignored. A person close by
+  without a visible face now locks after 2 checks while you are away (*Hidden face
+  while I am away: checks to lock*).
+- Fixed: with *Stay unlocked while I am still there* on, covering the camera and
+  typing kept the PC unlocked for the rest of the time
+
 ## 0.5.0 (2026-12-23)
 
 - New setting *Stay unlocked while I am still there* (off by default): for a

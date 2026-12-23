@@ -5,7 +5,7 @@ It looks through the camera every few seconds: the colour camera, and, if the PC
 has one, the infrared camera that Windows Hello uses. Everything runs on your PC.
 No pictures are saved and nothing is uploaded.
 
-**Version 0.5.0.** Free software under the GPL-3.0. Real-world testing is not
+**Version 0.5.1.** Free software under the GPL-3.0. Real-world testing is not
 finished: see the open list in [docs/TESTING.md](docs/TESTING.md).
 
 ## Install
@@ -109,14 +109,24 @@ Two settings change this:
   keeps their face hidden also gets this time, and something that looks like a
   person (a coat on the chair, for example) could delay locking as long.
 - **Lock when nobody is there** (on by default): turn it off when you need the
-  screen to stay on. An empty chair, or a covered camera, then does not lock, and
+  screen to stay on. An empty chair then does not lock, and
   the display and sleep timeouts are held off while the watchdog is really
   watching (not while paused, locked, or with failed cameras). Once the chair is
   empty it checks more often, and the first look at somebody else locks, even an
   unclear face. That can also lock as you come back; if so, raise *Unclear face
-  while I am away*. Faces smaller than *Smallest face that counts* are still
+  while I am away*. A person close by whose face cannot be seen locks after 2
+  checks; if a coat on the chair or people walking past do that, raise *Hidden face
+  while I am away*. If you turn fully away yourself, that is tolerated for up to 2
+  minutes after you were last recognised. Faces smaller than *Smallest face that counts* are still
   ignored, so somebody reading the screen from further away is not noticed. A
   screen saver, closing the lid, or a company lock policy is not held off.
+
+**Covered or moved camera:** if there is no face and no camera sees the usual
+background any more (a covered lens, something held in front of it, the lid tilted
+away), it locks after 2 checks, whatever the two settings above say. One camera
+that still sees the room is enough to carry on. With *Lock when nobody is there*
+off, cameras that stop working (a shutter that switches them off, for example)
+lock too. Switching off the light in the room can look like a covered lens.
 
 One clear sighting of you resets the count. It does not check while Windows is
 locked, during Remote Desktop, while paused, or for 20 s after start, unlock or
@@ -173,8 +183,8 @@ when it matters.
   (which can switch the check off, and a running watchdog applies it), delete
   files, or remove the startup shortcut.
 - If the cameras stop working, by default it **does not lock**. It warns you.
-  (You can change that in advanced settings.) A covered lens is different: that
-  looks like an empty chair, so it locks.
+  (You can change that in advanced settings.) A covered lens is different:
+  that locks.
 - The camera light comes on briefly at every check.
 
 ## Privacy

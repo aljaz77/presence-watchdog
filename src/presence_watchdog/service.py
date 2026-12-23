@@ -63,6 +63,7 @@ class Service:
         new_config: Callable[[], Config | None] = lambda: None,
         idle_seconds: Callable[[], float | None] = lambda: None,
         keep_screen_on: Callable[[bool], bool] = lambda _on: True,
+        forget_view: Callable[[], None] = lambda: None,
     ):
         self.config = config
         self._check = check
@@ -80,6 +81,7 @@ class Service:
         self._idle_seconds = idle_seconds
         self._set_screen_on = keep_screen_on
         self._screen_on = False
+        self._forget_view = forget_view
         self.policy = LockPolicy(config.lock)
         self.breaker = LockLoopBreaker(config.lock)
         self._grace_until = clock() + config.timing.grace_after_unlock_s
@@ -140,6 +142,7 @@ class Service:
 
     def _start_grace(self, why: str) -> None:
         self.policy.reset()
+        self._forget_view()
         self._grace_until = self._clock() + self.config.timing.grace_after_unlock_s
         log.info("Grace period: %s", why)
 
@@ -203,6 +206,10 @@ class Service:
 
         reason = decision.reason if decision.lock else ""
         limit = self.config.lock.lock_when_camera_unavailable_after
+        # With an empty chair allowed, "sees nothing" must not be a way in either.
+        # Missing training is no such thing: nobody can switch that on by hand.
+        if not self.config.lock.lock_on_empty_chair and self._cut_off(result):
+            limit = min(limit or self.config.lock.checks_blocked, self.config.lock.checks_blocked)
         if limit and self._unavailable_count >= limit:
             reason = "camera unavailable"
         if reason:
@@ -210,9 +217,16 @@ class Service:
             self._do_lock(reason)
             return _IDLE_POLL_S
         # While away, look more often: whoever comes next may not be the owner.
-        if decision.counted or decision.away:
+        if decision.counted or decision.away or (limit and self._unavailable_count):
             return self.config.timing.recheck_interval_s
         return self.config.timing.check_interval_s
+
+    @staticmethod
+    def _cut_off(result) -> bool:
+        """A camera that should work does not (as opposed to: not trained)."""
+        return any(
+            kind != "profile" and error != "no enrolled samples" for kind, error in result.errors.items()
+        )
 
     def _report_availability(self, verdict: Verdict, result) -> None:
         if verdict is Verdict.UNAVAILABLE:
@@ -245,6 +259,8 @@ class Service:
             status += ", an empty chair does not lock"
             if self._screen_on:
                 status += ", screen kept on"
+        if result.person_failed:
+            status += ", person detection not working"
         self._on_status(status + (" (test mode)" if self.dry_run else ""))
 
     def _do_lock(self, reason: str) -> None:

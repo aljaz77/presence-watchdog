@@ -22,6 +22,8 @@ class World:
         self.during_check = lambda: None
         self.idle_s = None
         self.screen = []
+        self.forgotten = 0
+        self.person_failed = False
         self.pause = PauseControl(clock=lambda: self.now)
         self.service = Service(
             Config(),
@@ -37,13 +39,17 @@ class World:
             on_notice=self.notices.append,
             idle_seconds=lambda: self.idle_s,
             keep_screen_on=lambda on: self.screen.append(on) or True,
+            forget_view=self.forget,
         )
+
+    def forget(self):
+        self.forgotten += 1
 
     def check(self):
         self.checks += 1
         self.during_check()
         off = CameraReport.unavailable()
-        return CheckResult(self.verdict, off, off, dict(self.errors))
+        return CheckResult(self.verdict, off, off, dict(self.errors), person_failed=self.person_failed)
 
     def lock(self):
         self.locks += 1
@@ -115,13 +121,45 @@ class PresenceOptionTests(unittest.TestCase):
         self.assertTrue(world.locked)
         self.assertEqual(world.screen[-1], False)
 
-    def test_screen_timeout_returns_when_cameras_fail_for_good(self):
+    def test_blocked_camera_locks_in_every_mode(self):
+        for lock in ({}, {"lock_on_empty_chair": False}, {"smart_presence": True},
+                     {"lock_on_empty_chair": False, "smart_presence": True}):
+            world = self.world(**lock)
+            world.idle_s = 1.0  # somebody is typing
+            world.verdict = Verdict.BLOCKED
+            world.advance(5)
+            self.assertEqual(world.locks, 1, lock)
+
+    def test_status_admits_broken_person_detection(self):
+        world = self.world(lock_on_empty_chair=False)
+        world.person_failed = True
+        world.advance(5)
+        self.assertIn("person detection not working", world.statuses[-1])
+
+    def test_cameras_cut_off_lock_only_when_an_empty_chair_does_not(self):
+        for allowed, locks in ((True, 0), (False, 1)):
+            world = self.world(lock_on_empty_chair=allowed)
+            world.verdict = Verdict.UNAVAILABLE
+            world.errors = {"color": "CameraError: no frames", "infrared": "OSError: gone"}
+            world.advance(15)
+            self.assertEqual(world.locks, locks)
+
+    def test_background_is_forgotten_after_a_break(self):
+        world = self.world()
+        before = world.forgotten
+        world.pause.pause(10)
+        world.advance(15)
+        self.assertEqual(world.forgotten, before + 1)
+
+    def test_screen_timeout_returns_without_a_usable_profile(self):
         world = self.world(lock_on_empty_chair=False)
         world.verdict = Verdict.UNAVAILABLE
+        world.errors = {"profile": "no face profile"}
         world.advance(6)
         self.assertEqual(world.screen, [True])
         world.advance(30)
         self.assertEqual(world.screen, [True, False])
+        self.assertEqual(world.locks, 0)
 
     def test_screen_timeout_returns_when_the_loop_ends(self):
         world = self.world(lock_on_empty_chair=False)

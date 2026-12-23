@@ -1,7 +1,7 @@
 """Is there a person in the picture, face or not? NanoDet, from OpenCV Zoo.
 
-This says that somebody is there, never who. It is only used to tell "turned
-away" from "empty chair", see policy.LockPolicy.
+This says that somebody is there, never who. It tells "turned away" from "empty
+chair", and notices a hidden face while the owner is away, see policy.LockPolicy.
 """
 
 from __future__ import annotations
@@ -76,16 +76,16 @@ class PersonDetector:
 
 class PersonFinder:
     """Loads the model when first needed. Without a working model it finds
-    nobody, which is the stricter answer, and says so once in the log."""
+    nobody, says so once in the log, and `failed` lets the status say it."""
 
     def __init__(self, create=PersonDetector):
         self._create = create
         self._detector = None
-        self._failed = False
+        self.failed = False
 
     def present(self, images: list[np.ndarray]) -> bool:
         """A person in at least two pictures (or in the only one)."""
-        if self._failed or not images:
+        if self.failed or not images:
             return False
         try:
             if self._detector is None:
@@ -97,6 +97,7 @@ class PersonFinder:
                 if needed == 0:
                     return True
         except Exception as error:
-            self._failed = True
-            log.error("Person detection does not work; an unseen face counts as nobody there: %s", error)
+            self.failed = True
+            log.error("Person detection does not work; "
+                      "a person without a visible face counts as nobody there: %s", error)
         return False

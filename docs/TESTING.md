@@ -4,6 +4,31 @@ Results are from the development laptop (see HARDWARE.md). Personal measurements
 of the developer's face are not published; where a number matters for the code,
 only the conclusion is kept.
 
+## Version 0.5.1 (covered camera, hidden face), 2026-12-23
+
+**Automated:** 154 unit tests pass; new ones use made-up rooms for covered, dimmed,
+nudged, swapped and partly hidden views, and check that a blocked camera locks in
+every combination of the two options, and that a hidden face locks while away, not
+for a passer-by, and only after a while for the owner turned away.
+
+**Real cameras** (`tools/viewtest.py --simulate`): over several rounds with changing
+brightness, 0.94 to 1.00 of the background was recognised (limit 0.2). Covers made
+up in memory from the real pictures (black, bright blur, another scene) left 0.00;
+hiding the middle half left about 0.45.
+
+**Whole program**, test mode, isolated, random profile, settings that ignore every
+face, empty chair allowed, one person at the desk: "would lock now (reason: person
+without a visible face)" at the second check, twice in a row; the screen timeout was
+held off and given back at the end.
+
+**Not verified**
+- [ ] A lens really covered (finger, tape, paper, shutter), a picture held in front
+      of it, the lid tilted: run `tools/viewtest.py`
+- [ ] A person with a hidden face at the empty chair; a coat on the chair; people
+      walking past
+- [ ] The light switched off in an empty room
+- [ ] An empty room over hours, with changing daylight
+
 ## Version 0.5.0 (smart presence, empty chair option), 2026-12-23
 
 **Automated:** 137 unit tests pass, 24 of them new: the hold, its time limit, what

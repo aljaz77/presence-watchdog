@@ -1,5 +1,24 @@
 # Development log
 
+## 2026-12-23: covered camera and hidden face, version 0.5.1
+
+**Report.** The owner covered the camera with *Lock when nobody is there* off:
+somebody else could then use the PC.
+
+**Done.** `view.py`, verdict `camera_blocked`, `checks_blocked` (D36). Also closed:
+covering the lens and typing under *Stay unlocked while I am still there*, and
+cameras that are cut off while an empty chair is allowed. A startup test read the
+real Task Manager switch and failed when that was off; it no longer does.
+
+**Hidden faces** (D37), after asking the owner: a person without a visible face now
+locks while the owner is away.
+
+**Verified.** 154 unit tests; real cameras with the normal view and simulated covers.
+
+Released as 0.5.1 at the owner's request.
+
+**Left to do.** Really covering the lens and the other unverified items (TESTING.md).
+
 ## 2026-12-23: smart presence and empty chair options
 
 **Request.** Do not lock while the owner is there but turned away and briefly not

@@ -37,6 +37,7 @@ cameras.grab_burst(IR)  ───┘   (detect + embed   └─ policy.summarize
 | `cameras.py` | WinRT MediaCapture, frame conversion, lit infrared frames |
 | `faces.py` | YuNet detection, SFace embedding, template matching |
 | `persons.py` | NanoDet: is a person there, face or not |
+| `view.py` | covered lens and changed background |
 | `checker.py` | one check: both cameras to one `CheckResult` |
 | `service.py` | the loop: grace, pause, locked, remote, sleep, lock-loop breaker |
 | `tray.py` | notification-area icon and menu |
@@ -78,13 +79,15 @@ infrared only with infrared samples.
    - else `owner`
 3. either sees a stranger: `stranger`
 4. either sees any face: `uncertain`
-5. else `nobody`
+5. else `nobody`, which `checker.py` turns into `camera_blocked` if no camera sees
+   the usual room (`view.py`)
 
 **Over time** (`policy.LockPolicy`): a suspicious verdict adds `1/N` to a score,
 `N` being the checks needed for that verdict. Score 1 locks. `owner` resets it.
 `unavailable` leaves it unchanged. `owner_with_others` counts only if enabled.
 `nobody` leaves it unchanged when `lock_on_empty_chair` is off; `checks_nobody` of
-them in a row then mean "away", with stricter limits until the owner is seen. The
+them in a row then mean "away", with stricter limits until the owner is seen, also
+for a person without a visible face (`checks_person_when_away`). The
 service holds off the screen timeout in that mode. With
 `smart_presence`, `uncertain` (and `nobody` during keyboard or mouse use, or when
 `persons.py` sees a person) resets it

@@ -6,6 +6,7 @@ Nothing here touches the real profile, settings, Startup folder or registry.
 import io
 import tempfile
 import unittest
+from unittest import mock
 import winreg
 from dataclasses import fields
 from pathlib import Path
@@ -304,7 +305,10 @@ class StartupTests(Folder):
     def test_on_and_off(self):
         self.assertIs(startup.autostart_state(self.folder), startup.Autostart.OFF)
         startup.set_autostart(True, self.folder)
-        self.assertIs(startup.autostart_state(self.folder), startup.Autostart.ON)
+        # Not the real switch in Task Manager, which the owner may have turned off.
+        for disabled, state in ((False, startup.Autostart.ON), (True, startup.Autostart.DISABLED_BY_WINDOWS)):
+            with mock.patch.object(startup, "_disabled_in_windows", return_value=disabled):
+                self.assertIs(startup.autostart_state(self.folder), state)
         startup.set_autostart(False, self.folder)
         self.assertEqual(list(self.folder.iterdir()), [])
 
@@ -369,7 +373,6 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(startup._command("gui"), (pythonw(), "-m presence_watchdog gui"))
 
     def test_packaged_build_starts_its_own_exe(self):
-        from unittest import mock
 
         from presence_watchdog import control
 

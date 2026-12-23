@@ -39,6 +39,7 @@ def _run(args) -> int:
     from .auth import Gate
     from .checker import CheckResult, run_check
     from .persons import PersonFinder
+    from .view import RoomView
     from .config import load_config
     from .control import StatusWriter
     from .faces import FaceEngine
@@ -59,6 +60,7 @@ def _run(args) -> int:
         face = Watched(PROFILE_FILE, load_profile, forget_when_deleted=True)
         engine = FaceEngine()
         persons = PersonFinder()
+        room = RoomView()
     except Exception as error:
         log.error("Cannot start: %s", error)
         _show_start_error(str(error))
@@ -112,7 +114,7 @@ def _run(args) -> int:
         if face.value is None:
             off = CameraReport.unavailable()
             return CheckResult(Verdict.UNAVAILABLE, off, off, {"profile": "no face profile"})
-        return asyncio.run(run_check(settings.value, engine, face.value, persons))
+        return asyncio.run(run_check(settings.value, engine, face.value, persons, room))
 
     service = Service(
         settings.value,
@@ -129,6 +131,7 @@ def _run(args) -> int:
         new_config=new_config,
         idle_seconds=winsys.seconds_since_input,
         keep_screen_on=winsys.keep_screen_on,
+        forget_view=room.reset,
     )
 
     def work() -> None:
@@ -170,6 +173,7 @@ def _check(args) -> int:
     """Run checks right now and print the result. Never locks."""
     from .checker import run_check
     from .persons import PersonFinder
+    from .view import RoomView
     from .config import load_config
     from .faces import FaceEngine
     from .profile import load_profile
@@ -178,9 +182,10 @@ def _check(args) -> int:
     profile = load_profile(PROFILE_FILE)
     engine = FaceEngine()
     persons = PersonFinder()
+    room = RoomView()
     for number in range(args.count):
         started = time.monotonic()
-        result = asyncio.run(run_check(config, engine, profile, persons))
+        result = asyncio.run(run_check(config, engine, profile, persons, room))
         _say(f"{result.summary()}   [{time.monotonic() - started:.1f}s]")
         if number + 1 < args.count:
             time.sleep(args.every)
